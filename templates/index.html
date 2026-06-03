@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Forza Warp Tuner</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #1a1a2e;
+            color: #eee;
+        }
+        h1 { color: #e94560; margin-bottom: 5px; }
+        h3 { color: #aaa; margin-top: 25px; margin-bottom: 10px; font-size: 0.95em; text-transform: uppercase; }
+        label { display: block; margin-top: 12px; font-size: 0.9em; color: #ccc; }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            margin: 5px 0 10px;
+            border: 1px solid #333;
+            border-radius: 6px;
+            background: #16213e;
+            color: #fff;
+            font-size: 1em;
+        }
+        input[type="range"] {
+            padding: 0;
+            margin: 8px 0 4px;
+        }
+        .layout {
+            display: flex;
+            flex-direction: row;
+            gap: 24px;
+            align-items: flex-start;
+        }
+        .col-form { flex: 1 1 0; min-width: 0; max-width: 600px; }
+        .col-output { flex: 1 1 0; min-width: 0; position: sticky; top: 20px; }
+        @media (max-width: 900px) {
+            .layout { flex-direction: column; }
+            .col-form { max-width: 100%; }
+            .col-output { position: static; }
+        }
+        .range-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .range-row input[type="range"] { flex: 1; }
+        .range-row span {
+            min-width: 30px;
+            text-align: center;
+            font-weight: bold;
+            color: #e94560;
+        }
+        button {
+            width: 100%;
+            padding: 14px;
+            margin: 20px 0 10px;
+            border: none;
+            border-radius: 8px;
+            background: #e94560;
+            color: #fff;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        button:hover { background: #ff6b81; }
+        button.secondary {
+            background: #0f3460;
+            margin-top: 10px;
+        }
+        button.secondary:hover { background: #1a4a7a; }
+        .output {
+            background: #16213e;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 0;
+            display: none;
+        }
+        .output.show { display: block; }
+        .output h3 { color: #e94560; margin-top: 0; }
+        .tune-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #2a2a4a;
+        }
+        .tune-row:last-child { border-bottom: none; }
+        .tune-label { color: #aaa; }
+        .tune-value { font-weight: bold; color: #fff; }
+        .tune-section {
+            margin-top: 14px;
+            margin-bottom: 4px;
+            font-size: 0.82em;
+            font-weight: bold;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #7bdff2;
+        }
+        .warning { color: #f39c12; margin-top: 10px; }
+        .critical { color: #e74c3c; }
+        .success { color: #2ecc71; margin-top: 10px; }
+        .diagnostics {
+            margin-top: 14px;
+            padding: 12px;
+            border: 1px solid #2a2a4a;
+            border-radius: 8px;
+            background: #10172c;
+        }
+        .diagnostics h4 {
+            margin: 0 0 8px;
+            color: #7bdff2;
+            font-size: 0.95em;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+        .diagnostics ul {
+            margin: 0;
+            padding-left: 18px;
+        }
+        .diagnostics li {
+            margin: 4px 0;
+            color: #d8e1f3;
+            font-size: 0.92em;
+        }
+        .diagnostics li.warn { color: #f7c47a; }
+        .diagnostics li.good { color: #8be9a1; }
+        .diagnostics-summary {
+            margin-top: 10px;
+            font-weight: bold;
+            font-size: 0.9em;
+            border-top: 1px solid #2a2a4a;
+            padding-top: 8px;
+        }
+        .diagnostics-summary.warn { color: #f7c47a; }
+        .diagnostics-summary.good { color: #8be9a1; }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        details.advanced {
+            margin-top: 12px;
+            padding: 10px;
+            border: 1px solid #2a2a4a;
+            border-radius: 8px;
+            background: #121a33;
+        }
+        details.advanced summary {
+            cursor: pointer;
+            color: #e94560;
+            font-weight: bold;
+            outline: none;
+            margin-bottom: 8px;
+        }
+        details.expert {
+            margin-top: 14px;
+            padding: 12px;
+            border: 1px solid #2a2a4a;
+            border-radius: 8px;
+            background: #10172c;
+        }
+        details.expert summary {
+            cursor: pointer;
+            color: #f7b267;
+            font-weight: bold;
+            outline: none;
+            margin-bottom: 8px;
+        }
+        details.expert-plus {
+            margin-top: 12px;
+            padding: 10px;
+            border: 1px solid #2a2a4a;
+            border-radius: 8px;
+            background: #0d1324;
+        }
+        details.expert-plus summary {
+            cursor: pointer;
+            color: #7bdff2;
+            font-weight: bold;
+            outline: none;
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🏎️ Forza Warp Tuner</h1>
+    <p style="margin:0 0 20px;color:#aaa">
+        <a href="/engine-builder" style="color:#7bdff2;text-decoration:none">🔧 Engine Builder →</a>
+    </p>
+
+    <div class="layout">
+      <div class="col-form">
+    <h3>Car Preset</h3>
+    <select id="preset" onchange="loadPreset()">
+        <option value="custom">Custom</option>
+    </select>
+
+    <h3>Car Specs</h3>
+    <div class="grid-2">
+        <div>
+            <label>Weight (kg)</label>
+            <input type="number" id="weight" value="1271" oninput="applyRecommendedTirePressure()">
+        </div>
+        <div>
+            <label>Horsepower</label>
+            <input type="number" id="hp" value="300">
+        </div>
+    </div>
+    <label>Front Weight Distribution (%)</label>
+    <div class="range-row">
+        <input type="range" id="weightDist" min="30" max="70" value="55" oninput="updateLabel('weightDist')">
+        <span id="weightDistVal">55</span>
+    </div>
+
+    <label>Spring Stiffness</label>
+    <select id="stiffnessLevel">
+        <option value="Very Soft">Very Soft (Off-road, rock crawling)</option>
+        <option value="Soft">Soft (Rally, mixed surfaces)</option>
+        <option value="Moderate" selected>Moderate (Street, daily driving)</option>
+        <option value="Stiff">Stiff (Track, smooth tarmac)</option>
+        <option value="Very Stiff">Very Stiff (Heavy aero, race cars)</option>
+    </select>
+
+    <label>Vehicle Type</label>
+    <select id="vehicleType" onchange="applyRecommendedTirePressure()">
+        <option value="Race Car">Race Car</option>
+        <option value="Performance Car" selected>Performance Car</option>
+        <option value="Truck/SUV">Truck / SUV</option>
+    </select>
+
+    <h3>Aero Setup</h3>
+    <div class="grid-2">
+        <div>
+            <label>Front Aero Min</label>
+            <input type="number" id="minFront" value="0">
+        </div>
+        <div>
+            <label>Front Aero Max</label>
+            <input type="number" id="maxFront" value="150">
+        </div>
+        <div>
+            <label>Rear Aero Min</label>
+            <input type="number" id="minRear" value="0">
+        </div>
+        <div>
+            <label>Rear Aero Max</label>
+            <input type="number" id="maxRear" value="200">
+        </div>
+    </div>
+    <label>Desired Front Aero (%)</label>
+    <div class="range-row">
+        <input type="range" id="desiredFront" min="0" max="100" value="50" oninput="updateLabel('desiredFront')">
+        <span id="desiredFrontVal">50</span>
+    </div>
+    <label>Desired Rear Aero (%)</label>
+    <div class="range-row">
+        <input type="range" id="desiredRear" min="0" max="100" value="50" oninput="updateLabel('desiredRear')">
+        <span id="desiredRearVal">50</span>
+    </div>
+
+    <h3>Driver Feedback (1 = mild, 3 = severe)</h3>
+    <label>Corner Entry Understeer</label>
+    <div class="range-row">
+        <input type="range" id="entry" min="1" max="3" value="1" oninput="updateLabel('entry')">
+        <span id="entryVal">1</span>
+    </div>
+    <label>Corner Exit Oversteer</label>
+    <div class="range-row">
+        <input type="range" id="exit" min="1" max="3" value="1" oninput="updateLabel('exit')">
+        <span id="exitVal">1</span>
+    </div>
+    <label>Mid-Corner Grip Loss</label>
+    <div class="range-row">
+        <input type="range" id="mid" min="1" max="3" value="1" oninput="updateLabel('mid')">
+        <span id="midVal">1</span>
+    </div>
+    <label>Bump Harshness</label>
+    <div class="range-row">
+        <input type="range" id="bump" min="1" max="3" value="1" oninput="updateLabel('bump')">
+        <span id="bumpVal">1</span>
+    </div>
+    <label>High Speed Instability</label>
+    <div class="range-row">
+        <input type="range" id="stability" min="1" max="3" value="1" oninput="updateLabel('stability')">
+        <span id="stabilityVal">1</span>
+    </div>
+
+    <details class="advanced">
+        <summary>⚙️ Advanced Settings (Optional)</summary>
+
+        <label>Brake Bias (% front)</label>
+        <div class="range-row">
+            <input type="range" id="brakeBias" min="45" max="65" value="52" oninput="updateLabel('brakeBias')">
+            <span id="brakeBiasVal">52</span>
+        </div>
+
+        <label>Front Toe (deg)</label>
+        <div class="range-row">
+            <input type="range" id="frontToe" min="-0.5" max="0.5" step="0.1" value="-0.2" oninput="updateLabel('frontToe')">
+            <span id="frontToeVal">-0.2</span>
+        </div>
+
+        <label>Handling Preference</label>
+        <div class="range-row">
+            <input type="range" id="handlingPref" min="-3" max="3" step="1" value="0" oninput="updateLabel('handlingPref')">
+            <span id="handlingPrefVal">0</span>
+        </div>
+        <small style="color:#888;display:block;margin:-4px 0 8px 0;">-3 = car oversteers (add stability) &nbsp;|&nbsp; +3 = car understeers (add rotation)</small>
+
+        <label>Differential Profile</label>
+        <select id="diffProfile" onchange="onDiffProfileChange()">
+            <option value="auto" selected>Auto (formula-based)</option>
+        </select>
+        <small id="diffProfileNotes" style="color:#888;display:block;margin:-4px 0 8px 0;">Pick a profile to override the formula with vehicle-specific baselines.</small>
+
+        <div id="diffSliders" style="display:none">
+            <label>Entry Rotation</label>
+            <div class="range-row">
+                <input type="range" id="entryRotation" min="1" max="3" step="1" value="2" oninput="updateLabel('entryRotation')">
+                <span id="entryRotationVal">2</span>
+            </div>
+            <small style="color:#888;display:block;margin:-4px 0 6px 0;">1 = stable, 2 = balanced, 3 = loose on entry</small>
+
+            <label>Exit Oversteer</label>
+            <div class="range-row">
+                <input type="range" id="exitOversteerSlider" min="1" max="3" step="1" value="2" oninput="updateLabel('exitOversteerSlider')">
+                <span id="exitOversteerSliderVal">2</span>
+            </div>
+            <small style="color:#888;display:block;margin:-4px 0 6px 0;">1 = grip, 2 = balanced, 3 = loose on exit</small>
+
+            <label>AWD Bias</label>
+            <div class="range-row">
+                <input type="range" id="awdBias" min="1" max="3" step="1" value="2" oninput="updateLabel('awdBias')">
+                <span id="awdBiasVal">2</span>
+            </div>
+            <small style="color:#888;display:block;margin:-4px 0 8px 0;">1 = front bias, 2 = balanced, 3 = rear bias</small>
+        </div>
+
+        <details class="expert">
+            <summary>🔧 Expert Tuning (Damping, Ride Height)</summary>
+
+            <label>Bump Stiffness Base (1-12)</label>
+            <div class="range-row">
+                <input type="range" id="bumpTune" min="1" max="12" value="5" oninput="updateLabel('bumpTune')">
+                <span id="bumpTuneVal">5</span>
+            </div>
+
+            <label>Rebound Stiffness Base (1-12)</label>
+            <div class="range-row">
+                <input type="range" id="reboundTune" min="1" max="12" value="8" oninput="updateLabel('reboundTune')">
+                <span id="reboundTuneVal">8</span>
+            </div>
+
+            <label>Track Type</label>
+            <select id="trackType" onchange="applyRecommendedTirePressure()">
+                <option value="1">Tarmac</option>
+                <option value="2">Rally</option>
+                <option value="3">Off-road</option>
+            </select>
+
+            <label>Rake Offset (mm, +rear higher)</label>
+            <div class="range-row">
+                <input type="range" id="rakeOffset" min="-10" max="10" step="1" value="0" oninput="updateLabel('rakeOffset')">
+                <span id="rakeOffsetVal">0</span>
+            </div>
+
+            <label>Front Tire Pressure (psi)</label>
+            <div class="range-row">
+                <input type="range" id="frontTirePsi" min="22" max="35" value="28" oninput="updateLabel('frontTirePsi')">
+                <span id="frontTirePsiVal">28</span>
+            </div>
+
+            <label>Rear Tire Pressure (psi)</label>
+            <div class="range-row">
+                <input type="range" id="rearTirePsi" min="22" max="35" value="28" oninput="updateLabel('rearTirePsi')">
+                <span id="rearTirePsiVal">28</span>
+            </div>
+
+            <details class="expert-plus">
+                <summary>🧪 Expert+ (Alignment & Gearing)</summary>
+
+                <label>Rear Camber (deg)</label>
+                <div class="range-row">
+                    <input type="range" id="rearCamber" min="-3" max="0" step="0.1" value="-1.2" oninput="updateLabel('rearCamber')">
+                    <span id="rearCamberVal">-1.2</span>
+                </div>
+
+                <label>Caster (deg)</label>
+                <div class="range-row">
+                    <input type="range" id="caster" min="4" max="8" step="0.5" value="6" oninput="updateLabel('caster')">
+                    <span id="casterVal">6</span>
+                </div>
+
+                <label>Final Drive (2.5 = top speed, 5.0 = acceleration)</label>
+                <div class="range-row">
+                    <input type="range" id="finalDrive" min="2.5" max="5.0" step="0.05" value="3.5" oninput="updateLabel('finalDrive')">
+                    <span id="finalDriveVal">3.5</span>
+                </div>
+            </details>
+        </details>
+    </details>
+
+    <button onclick="calculate()">🎯 Calculate Tune</button>
+    <button class="secondary" onclick="exportCSV()">💾 Download CSV</button>
+      </div>
+
+      <div class="col-output">
+        <div id="output" class="output">
+            <h3>Your Tune</h3>
+            <div id="tuneData"></div>
+            <div class="diagnostics" id="diagnostics">
+                <h4>Handling Notes</h4>
+                <ul id="diagnosticNotes"></ul>
+                <div id="diagnosticSummary" class="diagnostics-summary"></div>
+            </div>
+            <div id="warnings"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+        const presets = {};
+        const advancedUsage = {
+            expertOpened: false,
+            phase4Opened: false,
+        };
+        const recommendedPsi = { front: 28, rear: 28 };
+
+        function recommendTirePsi(weightKg, vehicleType, trackType) {
+            if (vehicleType === 'Truck/SUV') {
+                if (trackType === 3) return { front: 22, rear: 20 };
+                if (trackType === 2) return { front: 26, rear: 24 };
+                return { front: 29, rear: 29 };
+            }
+            const lbs = (parseFloat(weightKg) || 0) * 2.20462;
+            if (lbs < 2500) return { front: 27, rear: 27 };
+            if (lbs < 3500) return { front: 28, rear: 28 };
+            return { front: 30, rear: 31 };
+        }
+
+        function applyRecommendedTirePressure() {
+            const weight = document.getElementById('weight').value;
+            const vt = (document.getElementById('vehicleType') || {}).value || 'Performance Car';
+            const ttEl = document.getElementById('trackType');
+            const tt = ttEl ? parseInt(ttEl.value) : 1;
+            const rec = recommendTirePsi(weight, vt, tt);
+            recommendedPsi.front = rec.front;
+            recommendedPsi.rear = rec.rear;
+            const fp = document.getElementById('frontTirePsi');
+            const rp = document.getElementById('rearTirePsi');
+            if (fp) { fp.value = rec.front; updateLabel('frontTirePsi'); }
+            if (rp) { rp.value = rec.rear; updateLabel('rearTirePsi'); }
+        }
+
+        async function loadPresets() {
+            try {
+                const res = await fetch('/api/presets');
+                const data = await res.json();
+                Object.assign(presets, data);
+                const sel = document.getElementById('preset');
+                for (const [key, p] of Object.entries(data)) {
+                    const opt = document.createElement('option');
+                    opt.value = key;
+                    opt.textContent = p.name;
+                    sel.appendChild(opt);
+                }
+            } catch (e) {
+                console.error('Failed to load presets', e);
+            }
+        }
+
+        const diffProfiles = {};
+        async function loadDiffProfiles() {
+            try {
+                const res = await fetch('/api/diff/profiles');
+                const data = await res.json();
+                Object.assign(diffProfiles, data);
+                const sel = document.getElementById('diffProfile');
+                sel.innerHTML = '';
+                for (const [key, p] of Object.entries(data)) {
+                    const opt = document.createElement('option');
+                    opt.value = key;
+                    opt.textContent = p.name;
+                    if (key === 'auto') opt.selected = true;
+                    sel.appendChild(opt);
+                }
+                onDiffProfileChange();
+            } catch (e) {
+                console.error('Failed to load diff profiles', e);
+            }
+        }
+
+        function onDiffProfileChange() {
+            const key = document.getElementById('diffProfile').value;
+            const sliders = document.getElementById('diffSliders');
+            const notes = document.getElementById('diffProfileNotes');
+            const profile = diffProfiles[key];
+            if (!profile || key === 'auto') {
+                sliders.style.display = 'none';
+                notes.textContent = 'Pick a profile to override the formula with vehicle-specific baselines.';
+            } else {
+                sliders.style.display = '';
+                notes.textContent = profile.notes || '';
+            }
+        }
+
+        function updateLabel(id) {
+            document.getElementById(id + 'Val').innerText = document.getElementById(id).value;
+        }
+
+        function isChanged(id, defaultValue) {
+            const val = parseFloat(document.getElementById(id).value);
+            return Math.abs(val - defaultValue) > 0.0001;
+        }
+
+        function isExpertUsed() {
+            return advancedUsage.expertOpened
+                || isChanged('bumpTune', 5)
+                || isChanged('reboundTune', 8)
+                || isChanged('rakeOffset', 0)
+                || (document.getElementById('trackType') && document.getElementById('trackType').value !== '1')
+                || isChanged('frontTirePsi', recommendedPsi.front)
+                || isChanged('rearTirePsi', recommendedPsi.rear);
+        }
+
+        function isPhase4Used() {
+            return advancedUsage.phase4Opened
+                || isChanged('rearCamber', -1.2)
+                || isChanged('caster', 6)
+                || isChanged('finalDrive', 3.5);
+        }
+
+        function initAdvancedUsageTracking() {
+            const expertDetails = document.querySelector('details.expert');
+            const phase4Details = document.querySelector('details.expert-plus');
+
+            if (expertDetails) {
+                expertDetails.addEventListener('toggle', () => {
+                    if (expertDetails.open) advancedUsage.expertOpened = true;
+                });
+            }
+
+            if (phase4Details) {
+                phase4Details.addEventListener('toggle', () => {
+                    if (phase4Details.open) advancedUsage.phase4Opened = true;
+                });
+            }
+        }
+
+        function loadPreset() {
+            const key = document.getElementById('preset').value;
+            if (key === 'custom' || !presets[key]) return;
+            const p = presets[key];
+            document.getElementById('weight').value = p.weight;
+            document.getElementById('hp').value = p.hp;
+            document.getElementById('weightDist').value = p.weight_dist;
+            updateLabel('weightDist');
+            if (p.recommended_stiffness) {
+                document.getElementById('stiffnessLevel').value = p.recommended_stiffness;
+            }
+            if (p.vehicle_type) {
+                document.getElementById('vehicleType').value = p.vehicle_type;
+            }
+            applyRecommendedTirePressure();
+        }
+
+        function getInputs() {
+            return {
+                weight: parseFloat(document.getElementById('weight').value),
+                weight_dist: parseFloat(document.getElementById('weightDist').value),
+                hp: parseFloat(document.getElementById('hp').value),
+                stiffness_level: document.getElementById('stiffnessLevel').value,
+                vehicle_type: document.getElementById('vehicleType').value,
+                min_front: parseFloat(document.getElementById('minFront').value),
+                max_front: parseFloat(document.getElementById('maxFront').value),
+                min_rear: parseFloat(document.getElementById('minRear').value),
+                max_rear: parseFloat(document.getElementById('maxRear').value),
+                desired_front_pct: parseFloat(document.getElementById('desiredFront').value),
+                desired_rear_pct: parseFloat(document.getElementById('desiredRear').value),
+                entry_understeer: parseInt(document.getElementById('entry').value),
+                exit_oversteer: parseInt(document.getElementById('exit').value),
+                mid_grip_loss: parseInt(document.getElementById('mid').value),
+                bump_harshness: parseInt(document.getElementById('bump').value),
+                high_speed_stability: parseInt(document.getElementById('stability').value),
+                brake_bias: parseFloat(document.getElementById('brakeBias').value),
+                front_toe: parseFloat(document.getElementById('frontToe').value),
+                handling_pref: parseInt(document.getElementById('handlingPref').value),
+                bump_stiffness: parseFloat(document.getElementById('bumpTune').value),
+                rebound_stiffness: parseFloat(document.getElementById('reboundTune').value),
+                track_type: parseInt(document.getElementById('trackType').value),
+                rake_offset: parseFloat(document.getElementById('rakeOffset').value),
+                rear_camber: parseFloat(document.getElementById('rearCamber').value),
+                caster: parseFloat(document.getElementById('caster').value),
+                front_tire_psi: parseFloat(document.getElementById('frontTirePsi').value),
+                rear_tire_psi: parseFloat(document.getElementById('rearTirePsi').value),
+                final_drive: parseFloat(document.getElementById('finalDrive').value),
+                diff_profile: document.getElementById('diffProfile').value,
+                entry_rotation: parseInt(document.getElementById('entryRotation').value),
+                exit_oversteer_slider: parseInt(document.getElementById('exitOversteerSlider').value),
+                awd_bias: parseInt(document.getElementById('awdBias').value),
+                expert_used: isExpertUsed(),
+                phase4_used: isPhase4Used(),
+            };
+        }
+
+        function renderRow(label, value, unit) {
+            return `<div class="tune-row"><span class="tune-label">${label}</span><span class="tune-value">${value} ${unit}</span></div>`;
+        }
+
+        function renderSection(title) {
+            return `<div class="tune-section">${title}</div>`;
+        }
+
+        function getHandlingNotes(data) {
+            const notes = [];
+
+            const arbDiff = Math.abs(data.front_arb - data.rear_arb);
+            if (data.front_arb > data.rear_arb) {
+                notes.push({
+                    type: 'warn',
+                    text: `⚠️ Front ARB stiffer than rear = Understeer tendency${arbDiff > 5 ? ' (Large difference - car may be unstable)' : ''}`,
+                });
+            } else if (data.rear_arb > data.front_arb) {
+                notes.push({
+                    type: 'warn',
+                    text: `⚠️ Rear ARB stiffer than front = Oversteer tendency${arbDiff > 5 ? ' (Large difference - car may be unstable)' : ''}`,
+                });
+            } else {
+                notes.push({ type: 'good', text: '✅ ARB balance neutral' });
+            }
+
+            if (data.center_balance > 62) {
+                notes.push({ type: 'warn', text: '⚠️ High rear bias = oversteer tendency' });
+            } else if (data.center_balance < 52) {
+                notes.push({ type: 'warn', text: '⚠️ Low rear bias = understeer tendency' });
+            } else {
+                notes.push({ type: 'good', text: '✅ Center balance neutral' });
+            }
+
+            if (data.front_accel !== undefined) {
+                if (data.front_accel > 40) {
+                    notes.push({ type: 'warn', text: '⚠️ High front accel = understeer on power' });
+                } else if (data.front_accel < 28) {
+                    notes.push({ type: 'warn', text: '⚠️ Low front accel = loose on exit' });
+                } else {
+                    notes.push({ type: 'good', text: '✅ Front accel balanced' });
+                }
+                if (data.front_decel > 5) {
+                    notes.push({ type: 'warn', text: '⚠️ Front decel >0 = reduced entry rotation' });
+                }
+                if (data.rear_accel > 75) {
+                    notes.push({ type: 'warn', text: '⚠️ High rear accel = oversteer on exit' });
+                } else if (data.rear_accel < 60) {
+                    notes.push({ type: 'warn', text: '⚠️ Low rear accel = understeer on exit' });
+                } else {
+                    notes.push({ type: 'good', text: '✅ Rear accel balanced' });
+                }
+                if (data.rear_decel > 20) {
+                    notes.push({ type: 'warn', text: '⚠️ High rear decel = stable but pushy' });
+                } else if (data.rear_decel < 8) {
+                    notes.push({ type: 'warn', text: '⚠️ Low rear decel = lift-off oversteer risk' });
+                }
+            }
+
+            if (data.front_camber < -2.0) {
+                notes.push({ type: 'warn', text: '⚠️ High negative camber = More corner grip, less braking' });
+            } else if (data.front_camber > -0.5) {
+                notes.push({ type: 'warn', text: '⚠️ Low camber = Stable braking, less corner grip' });
+            } else {
+                notes.push({ type: 'good', text: '✅ Camber optimal' });
+            }
+
+            if (data.rear_toe < -0.2) {
+                notes.push({ type: 'warn', text: '⚠️ Rear toe-out = More rotation, oversteer risk' });
+            } else if (data.rear_toe > 0.2) {
+                notes.push({ type: 'warn', text: '⚠️ Rear toe-in = More stability, less rotation' });
+            } else {
+                notes.push({ type: 'good', text: '✅ Rear toe neutral' });
+            }
+
+            if (data.front_toe < -0.2) {
+                notes.push({ type: 'warn', text: '⚠️ Front toe-out = Sharp turn-in, may feel twitchy' });
+            } else if (data.front_toe > 0.2) {
+                notes.push({ type: 'warn', text: '⚠️ Front toe-in = Slower turn-in, more stability' });
+            }
+
+            if (data.brake_bias > 55) {
+                notes.push({ type: 'warn', text: '⚠️ Front bias = Stable braking, less rotation' });
+            } else if (data.brake_bias < 50) {
+                notes.push({ type: 'warn', text: '⚠️ Rear bias = Rotation on entry, spin risk' });
+            } else {
+                notes.push({ type: 'good', text: '✅ Brake bias balanced' });
+            }
+
+            if (isExpertUsed()) {
+                if (data.ride_height_front !== undefined && data.ride_height_rear !== undefined) {
+                    const fr = data.ride_height_front;
+                    const rr = data.ride_height_rear;
+                    const rake = rr - fr;
+                    if (fr < 80) {
+                        notes.push({ type: 'warn', text: '⚠️ Front ride height very low - risk of bottoming out' });
+                    } else if (fr > 150) {
+                        notes.push({ type: 'warn', text: '⚠️ Front ride height very high - excessive body roll' });
+                    }
+                    if (rr < 80) {
+                        notes.push({ type: 'warn', text: '⚠️ Rear ride height very low - risk of bottoming out' });
+                    } else if (rr > 150) {
+                        notes.push({ type: 'warn', text: '⚠️ Rear ride height very high - excessive body roll' });
+                    }
+                    if (rake > 20) {
+                        notes.push({ type: 'warn', text: `⚠️ Large rake (+${(rake / 10).toFixed(1)}cm) = high oversteer risk` });
+                    } else if (rake > 10) {
+                        notes.push({ type: 'warn', text: `⚠️ Moderate rake (+${(rake / 10).toFixed(1)}cm) = oversteer tendency` });
+                    } else if (rake < -10) {
+                        notes.push({ type: 'warn', text: `⚠️ Reverse rake (${(rake / 10).toFixed(1)}cm) = understeer tendency` });
+                    } else {
+                        notes.push({ type: 'good', text: `✅ Rake balanced (${rake >= 0 ? '+' : ''}${(rake / 10).toFixed(1)}cm)` });
+                    }
+                }
+
+                if (data.bump_front && data.rebound_front) {
+                    const ratio = data.rebound_front / data.bump_front;
+                    if (ratio < 1.5) {
+                        notes.push({ type: 'warn', text: '⚠️ Rebound too soft vs bump (front) = car may bounce' });
+                    } else if (ratio > 2.5) {
+                        notes.push({ type: 'warn', text: '⚠️ Rebound too stiff vs bump (front) = suspension may pack down' });
+                    } else {
+                        notes.push({ type: 'good', text: '✅ Bump/rebound ratio balanced' });
+                    }
+                }
+
+                if (data.front_tire_psi !== undefined && data.rear_tire_psi !== undefined) {
+                    if (data.recommended_front_psi !== undefined && data.recommended_rear_psi !== undefined) {
+                        const isTruck = data.vehicle_type === 'Truck/SUV';
+                        const hotTip = isTruck
+                            ? 'Tune to even tire temps (inner/middle/outer) - lower psi is normal for trucks off-road.'
+                            : 'Tune to ~32 psi hot after 2-3 hard laps.';
+                        notes.push({
+                            type: 'good',
+                            text: `\ud83d\udca1 Recommended cold baseline: F:${data.recommended_front_psi} / R:${data.recommended_rear_psi} psi. ${hotTip}`,
+                        });
+                    }
+                    const fp = data.front_tire_psi;
+                    const rp = data.rear_tire_psi;
+                    const psiDiff = Math.abs(fp - rp);
+                    if (fp > 32) {
+                        notes.push({ type: 'warn', text: '⚠️ High front pressure = less grip, higher top speed' });
+                    } else if (fp < 24) {
+                        notes.push({ type: 'warn', text: '⚠️ Low front pressure = more grip, risk of overheating' });
+                    }
+                    if (rp > 32) {
+                        notes.push({ type: 'warn', text: '⚠️ High rear pressure = less grip, higher top speed' });
+                    } else if (rp < 24) {
+                        notes.push({ type: 'warn', text: '⚠️ Low rear pressure = more grip, risk of overheating' });
+                    }
+                    if (psiDiff > 4) {
+                        notes.push({ type: 'warn', text: '⚠️ Large F/R pressure split = unpredictable handling' });
+                    } else if (psiDiff < 2) {
+                        notes.push({ type: 'good', text: '✅ Even tire pressure F/R = balanced' });
+                    }
+                }
+            }
+
+            if (isPhase4Used() && data.final_drive !== undefined) {
+                if (data.final_drive > 4.0) {
+                    notes.push({ type: 'warn', text: '⚠️ High final drive = strong acceleration, lower top speed' });
+                } else if (data.final_drive < 3.0) {
+                    notes.push({ type: 'warn', text: '⚠️ Low final drive = higher top speed, weaker acceleration' });
+                } else {
+                    notes.push({ type: 'good', text: '✅ Final drive balanced' });
+                }
+            }
+
+            return notes;
+        }
+
+        function renderDiagnostics(data) {
+            const noteList = document.getElementById('diagnosticNotes');
+            const summary = document.getElementById('diagnosticSummary');
+            const notes = getHandlingNotes(data);
+            const warningCount = notes.filter((n) => n.type === 'warn').length;
+
+            if (notes.length === 0) {
+                noteList.innerHTML = '<li class="good">No major handling flags detected for the selected setup.</li>';
+                summary.className = 'diagnostics-summary good';
+                summary.textContent = '✅ All systems balanced';
+                return;
+            }
+
+            noteList.innerHTML = notes
+                .map((n) => `<li class="${n.type}">${n.text}</li>`)
+                .join('');
+
+            if (warningCount === 0) {
+                summary.className = 'diagnostics-summary good';
+                summary.textContent = '✅ All systems balanced';
+            } else {
+                summary.className = 'diagnostics-summary warn';
+                summary.textContent = `⚠️ ${warningCount} handling notes to review`;
+            }
+        }
+
+        async function calculate() {
+            try {
+                const res = await fetch('/api/calculate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(getInputs()),
+                });
+                const data = await res.json();
+
+                let html = '';
+                html += renderSection('Core');
+                html += renderRow('Front Spring', data.front_spring, 'kgf/mm');
+                html += renderRow('Rear Spring', data.rear_spring, 'kgf/mm');
+                html += renderRow('Front ARB', data.front_arb, 'N/m');
+                html += renderRow('Rear ARB', data.rear_arb, 'N/m');
+                html += renderRow('Front Camber', data.front_camber, 'deg');
+                html += renderRow('Rear Toe', data.rear_toe, 'deg');
+
+                html += renderSection('Advanced');
+                html += renderRow('Brake Bias', data.brake_bias, '% front');
+                html += renderRow('Front Toe', data.front_toe, 'deg');
+
+                html += renderSection('Differential (AWD)');
+                if (data.diff_profile_name) {
+                    html += renderRow('Profile', data.diff_profile_name, '');
+                }
+                html += renderRow('Front Accel', data.front_accel, '%');
+                html += renderRow('Front Decel', data.front_decel, '%');
+                html += renderRow('Rear Accel', data.rear_accel, '%');
+                html += renderRow('Rear Decel', data.rear_decel, '%');
+                html += renderRow('Center Balance', data.center_balance, '%');
+                if (data.diff_notes) {
+                    html += `<div class="tune-row"><span class="tune-label" style="color:#7bdff2">📝 ${data.diff_notes}</span></div>`;
+                }
+                if (data.diff_warnings && data.diff_warnings.length) {
+                    for (const w of data.diff_warnings) {
+                        html += `<div class="tune-row warning">⚠️ ${w}</div>`;
+                    }
+                }
+
+                if (isExpertUsed()) {
+                    html += renderSection('Expert');
+                    html += renderRow('Bump Stiffness (Front)', data.bump_front, '');
+                    html += renderRow('Bump Stiffness (Rear)', data.bump_rear, '');
+                    html += renderRow('Rebound Stiffness (Front)', data.rebound_front, '');
+                    html += renderRow('Rebound Stiffness (Rear)', data.rebound_rear, '');
+                    html += renderRow('Ride Height (Front)', (data.ride_height_front / 10).toFixed(1), 'cm');
+                    html += renderRow('Ride Height (Rear)', (data.ride_height_rear / 10).toFixed(1), 'cm');
+                    html += renderRow('Front Tire Pressure', data.front_tire_psi, 'psi');
+                    html += renderRow('Rear Tire Pressure', data.rear_tire_psi, 'psi');
+                }
+                if (isPhase4Used()) {
+                    html += renderSection('Expert+');
+                    html += renderRow('Rear Camber', data.rear_camber, 'deg');
+                    html += renderRow('Caster', data.caster, 'deg');
+                    html += renderRow('Final Drive', data.final_drive, '');
+                }
+
+                html += renderSection('Aero');
+                html += renderRow('Front Aero', data.front_aero, 'kgf');
+                html += renderRow('Rear Aero', data.rear_aero, 'kgf');
+                document.getElementById('tuneData').innerHTML = html;
+                renderDiagnostics(data);
+
+                const warnDiv = document.getElementById('warnings');
+                if (data.warnings && data.warnings.length > 0) {
+                    warnDiv.innerHTML = '<div class="warning">⚠️ ' + data.warnings.join('<br>⚠️ ') + '</div>';
+                } else {
+                    warnDiv.innerHTML = '<div class="success">✅ All values within recommended ranges.</div>';
+                }
+
+                document.getElementById('output').classList.add('show');
+            } catch (e) {
+                alert('Calculation failed: ' + e.message);
+            }
+        }
+
+        async function exportCSV() {
+            try {
+                const res = await fetch('/api/export', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(getInputs()),
+                });
+                const blob = await res.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                const disp = res.headers.get('content-disposition');
+                const match = disp && disp.match(/filename="?([^"]+)"?/);
+                a.download = match ? match[1] : 'car_tune.csv';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                window.URL.revokeObjectURL(url);
+            } catch (e) {
+                alert('Export failed: ' + e.message);
+            }
+        }
+
+        initAdvancedUsageTracking();
+        loadPresets();
+        loadDiffProfiles();
+        applyRecommendedTirePressure();
+    </script>
+</body>
+</html>

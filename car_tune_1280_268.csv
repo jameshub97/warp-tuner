@@ -1,0 +1,11 @@
+Setting,Value,Unit
+Front Spring,118.05,kgf/mm
+Rear Spring,85.48,kgf/mm
+Front ARB,11.0,N/m
+Rear ARB,7.0,N/m
+Center Balance,62.0,%
+Front Camber,-1.5,deg
+Rear Toe,-0.05,deg
+Bump Stiffness,4.0,
+Front Aero,95.0,kgf
+Rear Aero,110.0,kgf

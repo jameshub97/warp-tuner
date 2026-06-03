@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Warp Engine Builder</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #1a1a2e;
+            color: #eee;
+        }
+        h1 { color: #e94560; margin-bottom: 0; }
+        .subtitle { color: #aaa; margin: 4px 0 20px; font-size: 0.95em; }
+        h3 {
+            color: #aaa;
+            margin-top: 25px;
+            margin-bottom: 10px;
+            font-size: 0.95em;
+            text-transform: uppercase;
+        }
+        a.nav { color: #7bdff2; text-decoration: none; }
+        a.nav:hover { text-decoration: underline; }
+        label { display: block; margin-top: 12px; font-size: 0.9em; color: #ccc; }
+        input, select {
+            width: 100%;
+            padding: 10px;
+            margin: 5px 0 10px;
+            border: 1px solid #333;
+            border-radius: 6px;
+            background: #16213e;
+            color: #fff;
+            font-size: 1em;
+        }
+        .layout {
+            display: flex;
+            flex-direction: row;
+            gap: 24px;
+            align-items: flex-start;
+        }
+        .col-form { flex: 1 1 0; min-width: 0; max-width: 600px; }
+        .col-output { flex: 1 1 0; min-width: 0; position: sticky; top: 20px; }
+        @media (max-width: 900px) {
+            .layout { flex-direction: column; }
+            .col-form { max-width: 100%; }
+            .col-output { position: static; }
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px 16px;
+        }
+        .aspiration-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 8px 0 4px;
+        }
+        .aspiration-row label {
+            flex: 1 1 calc(50% - 4px);
+            margin: 0;
+            padding: 10px 12px;
+            border: 1px solid #333;
+            border-radius: 6px;
+            background: #16213e;
+            cursor: pointer;
+            text-align: center;
+            font-size: 0.9em;
+        }
+        .aspiration-row label.active {
+            border-color: #e94560;
+            background: #2a1a3e;
+            color: #fff;
+        }
+        .aspiration-row input { display: none; }
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border: 1px solid #333;
+            border-radius: 6px;
+            background: #16213e;
+            cursor: pointer;
+        }
+        .checkbox-row.disabled { opacity: 0.45; cursor: not-allowed; }
+        .checkbox-row input { width: auto; margin: 0; }
+        .checkbox-row .gain { color: #2ecc71; font-weight: bold; margin-left: auto; font-size: 0.9em; }
+        .checkbox-row .gain.zero { color: #7bdff2; }
+        button {
+            width: 100%;
+            padding: 14px;
+            margin: 20px 0 10px;
+            border: none;
+            border-radius: 8px;
+            background: #e94560;
+            color: #fff;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        button:hover { background: #ff6b81; }
+        button.secondary {
+            background: #0f3460;
+            margin-top: 10px;
+        }
+        button.secondary:hover { background: #1a4a7a; }
+        .output {
+            background: #16213e;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        .output h3 { color: #e94560; margin-top: 0; }
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 12px 0 18px;
+        }
+        .metric {
+            background: #10172c;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .metric .lbl {
+            font-size: 0.75em;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #aaa;
+        }
+        .metric .val {
+            font-size: 1.6em;
+            font-weight: bold;
+            color: #fff;
+            margin-top: 4px;
+        }
+        .metric .delta { font-size: 0.85em; margin-top: 2px; color: #2ecc71; }
+        .metric .delta.neg { color: #e74c3c; }
+        .tune-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #2a2a4a;
+        }
+        .tune-row:last-child { border-bottom: none; }
+        .tune-label { color: #aaa; }
+        .tune-value { font-weight: bold; color: #fff; }
+        .info-box {
+            margin-top: 12px;
+            padding: 12px 14px;
+            border-radius: 8px;
+            border-left: 4px solid #7bdff2;
+            background: #10172c;
+            color: #e0f7fb;
+            font-size: 0.95em;
+        }
+        .pi-banner {
+            margin-top: 12px;
+            padding: 14px;
+            border-radius: 8px;
+            background: #10172c;
+            border-left: 4px solid #e94560;
+        }
+        .pi-banner .code {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 4px;
+            background: #e94560;
+            color: #fff;
+            font-weight: bold;
+            margin-right: 8px;
+        }
+        .skipped {
+            margin-top: 10px;
+            font-size: 0.85em;
+            color: #f39c12;
+        }
+        .skipped li { margin: 2px 0; }
+    </style>
+</head>
+<body>
+    <h1>🔧 Warp Engine Builder</h1>
+    <p class="subtitle">
+        Plan your engine upgrades before tuning ·
+        <a class="nav" href="/">← Back to Warp Tuner</a>
+    </p>
+
+    <div class="layout">
+        <div class="col-form">
+            <h3>Current Engine</h3>
+            <div class="grid-2">
+                <div>
+                    <label for="current_hp">Current HP</label>
+                    <input type="number" id="current_hp" value="300" min="50" max="1500" step="10">
+                </div>
+                <div>
+                    <label for="current_torque">Current Torque (Nm)</label>
+                    <input type="number" id="current_torque" value="350" min="100" max="2000" step="10">
+                </div>
+                <div>
+                    <label for="displacement">Displacement (L)</label>
+                    <input type="number" id="displacement" value="2.0" min="0.5" max="8.0" step="0.1">
+                </div>
+                <div>
+                    <label for="weight_kg">Car Weight (kg)</label>
+                    <input type="number" id="weight_kg" value="1271" min="500" max="3500" step="10">
+                </div>
+                <div>
+                    <label for="current_pi">Current PI</label>
+                    <input type="number" id="current_pi" value="500" min="100" max="999" step="1">
+                </div>
+            </div>
+
+            <h3>Engine Swap</h3>
+            <select id="engine_swap">
+                {% for key, swap in engine_swaps.items() %}
+                <option value="{{ key }}">{{ swap.name }}</option>
+                {% endfor %}
+            </select>
+
+            <h3>Aspiration</h3>
+            <div class="aspiration-row" id="aspiration_row">
+                {% for asp in aspiration_types %}
+                <label data-value="{{ asp }}">
+                    <input type="radio" name="aspiration" value="{{ asp }}" {% if loop.first %}checked{% endif %}>
+                    {{ asp }}
+                </label>
+                {% endfor %}
+            </div>
+
+            <h3>Bolt-on Upgrades</h3>
+            {% for key, up in bolt_on_upgrades.items() %}
+            <label class="checkbox-row" data-key="{{ key }}" data-forced="{{ 'true' if up.forced_induction_only else 'false' }}">
+                <input type="checkbox" name="bolt_on" value="{{ key }}">
+                <span>{{ up.name }}{% if up.note %} <em style="color:#aaa">— {{ up.note }}</em>{% endif %}</span>
+                <span class="gain {% if up.hp_gain == 0 %}zero{% endif %}">
+                    {% if up.hp_gain > 0 %}+{{ up.hp_gain }}hp{% else %}—{% endif %}
+                </span>
+            </label>
+            {% endfor %}
+
+            <button id="calc_btn">Estimate Build</button>
+            <button class="secondary" id="reset_btn">Reset</button>
+        </div>
+
+        <div class="col-output">
+            <div class="output">
+                <h3>📊 Power Estimation</h3>
+                <div id="result_empty" style="color:#aaa">
+                    Configure your build on the left, then click <b>Estimate Build</b>.
+                </div>
+                <div id="result_body" style="display:none">
+                    <div class="metrics">
+                        <div class="metric">
+                            <div class="lbl">Estimated HP</div>
+                            <div class="val" id="m_hp">—</div>
+                            <div class="delta" id="m_hp_delta"></div>
+                        </div>
+                        <div class="metric">
+                            <div class="lbl">Estimated Torque</div>
+                            <div class="val" id="m_tq">—</div>
+                            <div class="delta" id="m_tq_delta"></div>
+                        </div>
+                        <div class="metric">
+                            <div class="lbl">HP / Tonne</div>
+                            <div class="val" id="m_ptw">—</div>
+                            <div class="delta" id="m_ptw_sub" style="color:#aaa"></div>
+                        </div>
+                    </div>
+
+                    <div class="info-box" id="curve_box"></div>
+                    <div class="pi-banner" id="pi_box"></div>
+
+                    <div style="margin-top:18px">
+                        <div class="tune-row">
+                            <span class="tune-label">Engine Swap</span>
+                            <span class="tune-value" id="r_swap">—</span>
+                        </div>
+                        <div class="tune-row">
+                            <span class="tune-label">Aspiration</span>
+                            <span class="tune-value" id="r_asp">—</span>
+                        </div>
+                        <div class="tune-row">
+                            <span class="tune-label">Base HP (after swap)</span>
+                            <span class="tune-value" id="r_base">—</span>
+                        </div>
+                        <div class="tune-row">
+                            <span class="tune-label">Bolt-on Gain</span>
+                            <span class="tune-value" id="r_bolt">—</span>
+                        </div>
+                    </div>
+
+                    <ul class="skipped" id="skipped_list" style="display:none"></ul>
+
+                    <button class="secondary" id="send_btn">🎯 Send HP/Weight to Warp Tuner</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+const aspirationLabels = document.querySelectorAll('#aspiration_row label');
+function syncAspirationStyles() {
+    aspirationLabels.forEach(lbl => {
+        const input = lbl.querySelector('input');
+        lbl.classList.toggle('active', input.checked);
+    });
+    const asp = document.querySelector('input[name="aspiration"]:checked').value;
+    const forced = asp !== 'Naturally Aspirated';
+    document.querySelectorAll('.checkbox-row').forEach(row => {
+        if (row.dataset.forced === 'true') {
+            const cb = row.querySelector('input');
+            row.classList.toggle('disabled', !forced);
+            cb.disabled = !forced;
+            if (!forced) cb.checked = false;
+        }
+    });
+}
+aspirationLabels.forEach(lbl => {
+    lbl.addEventListener('click', () => {
+        lbl.querySelector('input').checked = true;
+        syncAspirationStyles();
+    });
+});
+syncAspirationStyles();
+
+function getBoltOns() {
+    return Array.from(document.querySelectorAll('input[name="bolt_on"]:checked'))
+        .map(cb => cb.value);
+}
+
+function fmtDelta(el, val, unit) {
+    if (val === 0 || val === undefined || val === null) {
+        el.textContent = '';
+        return;
+    }
+    const sign = val > 0 ? '+' : '';
+    el.textContent = `${sign}${val.toFixed(0)}${unit}`;
+    el.classList.toggle('neg', val < 0);
+}
+
+document.getElementById('calc_btn').addEventListener('click', async () => {
+    const payload = {
+        current_hp: parseFloat(document.getElementById('current_hp').value),
+        current_torque: parseFloat(document.getElementById('current_torque').value),
+        displacement: parseFloat(document.getElementById('displacement').value),
+        weight_kg: parseFloat(document.getElementById('weight_kg').value),
+        current_pi: parseInt(document.getElementById('current_pi').value, 10),
+        engine_swap: document.getElementById('engine_swap').value,
+        aspiration: document.querySelector('input[name="aspiration"]:checked').value,
+        bolt_ons: getBoltOns(),
+    };
+
+    const res = await fetch('/api/engine/calculate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+    });
+    const r = await res.json();
+
+    document.getElementById('result_empty').style.display = 'none';
+    document.getElementById('result_body').style.display = 'block';
+
+    document.getElementById('m_hp').textContent = `${r.estimated_hp.toFixed(0)} hp`;
+    document.getElementById('m_tq').textContent = `${r.estimated_torque.toFixed(0)} Nm`;
+    document.getElementById('m_ptw').textContent = `${r.power_to_weight.toFixed(1)}`;
+    document.getElementById('m_ptw_sub').textContent = 'hp / tonne';
+
+    fmtDelta(document.getElementById('m_hp_delta'), r.hp_delta, ' hp');
+    fmtDelta(document.getElementById('m_tq_delta'), r.torque_delta, ' Nm');
+
+    document.getElementById('curve_box').innerHTML =
+        `📈 <b>Power Characteristic:</b> ${r.power_curve}`;
+    document.getElementById('pi_box').innerHTML =
+        `<span class="code">${r.pi_class}</span>` +
+        `<b>Estimated PI: ${r.pi_estimate}</b> — ${r.pi_description}`;
+
+    document.getElementById('r_swap').textContent = r.engine_swap_name;
+    document.getElementById('r_asp').textContent = r.aspiration;
+    document.getElementById('r_base').textContent = `${r.base_hp.toFixed(0)} hp`;
+    document.getElementById('r_bolt').textContent =
+        r.bolt_on_gain > 0 ? `+${r.bolt_on_gain} hp` : '—';
+
+    const skipped = document.getElementById('skipped_list');
+    if (r.skipped_bolt_ons && r.skipped_bolt_ons.length) {
+        skipped.style.display = 'block';
+        skipped.innerHTML = '<b>Skipped upgrades:</b>' +
+            r.skipped_bolt_ons.map(s => `<li>${s.name} — ${s.reason}</li>`).join('');
+    } else {
+        skipped.style.display = 'none';
+    }
+
+    // Stash for hand-off to Warp Tuner.
+    window._lastEngineResult = r;
+});
+
+document.getElementById('reset_btn').addEventListener('click', () => {
+    document.getElementById('current_hp').value = 300;
+    document.getElementById('current_torque').value = 350;
+    document.getElementById('displacement').value = 2.0;
+    document.getElementById('weight_kg').value = 1271;
+    document.getElementById('current_pi').value = 500;
+    document.getElementById('engine_swap').value = 'stock';
+    document.querySelector('input[name="aspiration"][value="Naturally Aspirated"]').checked = true;
+    document.querySelectorAll('input[name="bolt_on"]').forEach(cb => cb.checked = false);
+    syncAspirationStyles();
+    document.getElementById('result_empty').style.display = 'block';
+    document.getElementById('result_body').style.display = 'none';
+});
+
+document.getElementById('send_btn').addEventListener('click', () => {
+    const r = window._lastEngineResult;
+    if (!r) return;
+    // Persist for the Warp Tuner page to pick up on load.
+    localStorage.setItem('warp_engine_handoff', JSON.stringify({
+        hp: r.estimated_hp,
+        weight: parseFloat(document.getElementById('weight_kg').value),
+    }));
+    window.location.href = '/?from=engine';
+});
+</script>
+</body>
+</html>
