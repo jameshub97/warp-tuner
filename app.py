@@ -3,6 +3,9 @@
 
 import csv
 import io
+import os
+import sys
+
 from flask import Flask, jsonify, render_template, request, send_file
 
 from forza_tune import ForzaTune, CAR_PRESETS, list_profiles
@@ -12,8 +15,30 @@ from engine_builder import (
     ENGINE_SWAPS,
     EngineBuilder,
 )
+from validation import ValidationError, parse_engine, parse_tune
 
-app = Flask(__name__)
+# When packaged as a standalone app (PyInstaller), bundled files live in a
+# temporary folder (sys._MEIPASS) rather than next to this file.
+BASE_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+
+app = Flask(__name__, template_folder=os.path.join(BASE_DIR, "templates"))
+# The largest real request is a few hundred bytes; refuse anything silly.
+app.config["MAX_CONTENT_LENGTH"] = 64 * 1024
+
+
+@app.errorhandler(ValidationError)
+def bad_input(error):
+    return jsonify({"error": error.message, "field": error.field}), 400
+
+
+@app.errorhandler(413)
+def too_large(_error):
+    return jsonify({"error": "request is too large"}), 413
+
+
+def _json_body():
+    # silent=True: malformed JSON becomes None, which validation turns into a 400.
+    return request.get_json(force=True, silent=True)
 
 
 @app.route("/")
@@ -51,69 +76,25 @@ def engine_options():
 
 @app.route("/api/engine/calculate", methods=["POST"])
 def engine_calculate():
-    data = request.get_json(force=True) or {}
-    builder = EngineBuilder(
-        current_hp=float(data.get("current_hp", 300)),
-        current_torque=float(data.get("current_torque", 350)),
-        displacement=float(data.get("displacement", 2.0)),
-        weight_kg=float(data.get("weight_kg", 1271)),
-        current_pi=int(data.get("current_pi", 500)),
-        engine_swap=str(data.get("engine_swap", "stock")),
-        aspiration=str(data.get("aspiration", "Naturally Aspirated")),
-        bolt_ons=list(data.get("bolt_ons", []) or []),
-    )
+    builder = EngineBuilder(**parse_engine(_json_body()))
     return jsonify(builder.calculate())
 
 
 def _build_tuner(data):
-    """Parse JSON inputs and return a fully-configured ForzaTune.
+    """Validate JSON inputs and return a fully-configured ForzaTune.
 
-    Returns (tuner, expert_used, phase4_used).
+    Returns (tuner, expert_used, phase4_used). Raises ValidationError on bad input.
     """
-    weight = float(data.get("weight", 1271))
-    weight_dist = float(data.get("weight_dist", 55))
-    hp = float(data.get("hp", 300))
-    stiffness_level = str(data.get("stiffness_level", "Moderate"))
-    vehicle_type = str(data.get("vehicle_type", "Performance Car"))
-
-    min_front = float(data.get("min_front", 0))
-    max_front = float(data.get("max_front", 150))
-    min_rear = float(data.get("min_rear", 0))
-    max_rear = float(data.get("max_rear", 200))
-    desired_front_pct = float(data.get("desired_front_pct", 50))
-    desired_rear_pct = float(data.get("desired_rear_pct", 50))
-
-    entry_understeer = int(data.get("entry_understeer", 1))
-    exit_oversteer = int(data.get("exit_oversteer", 1))
-    mid_grip_loss = int(data.get("mid_grip_loss", 1))
-    bump_harshness = int(data.get("bump_harshness", 1))
-    high_speed_stability = int(data.get("high_speed_stability", 1))
-
-    brake_bias = float(data.get("brake_bias", 52))
-    front_toe = float(data.get("front_toe", -0.2))
-    handling_pref = int(data.get("handling_pref", 0))
-
-    bump_stiffness = float(data.get("bump_stiffness", 5))
-    rebound_stiffness = float(data.get("rebound_stiffness", 8))
-    track_type = int(data.get("track_type", 1))
-    rake_offset = float(data.get("rake_offset", 0))
-    rear_camber = float(data.get("rear_camber", -1.2))
-    caster = float(data.get("caster", 6))
-    front_tire_psi = float(data.get("front_tire_psi", 28))
-    rear_tire_psi = float(data.get("rear_tire_psi", 26))
-    final_drive = float(data.get("final_drive", 3.5))
-
-    diff_profile = str(data.get("diff_profile", "auto"))
-    entry_rotation = int(data.get("entry_rotation", 2))
-    exit_oversteer_slider = int(data.get("exit_oversteer_slider", 2))
-    awd_bias = int(data.get("awd_bias", 2))
-
-    expert_used = bool(data.get("expert_used", False))
-    phase4_used = bool(data.get("phase4_used", False))
+    p = parse_tune(data)
+    weight, weight_dist, hp = p["weight"], p["weight_dist"], p["hp"]
+    vehicle_type = p["vehicle_type"]
+    track_type = p["track_type"]
+    front_tire_psi, rear_tire_psi = p["front_tire_psi"], p["rear_tire_psi"]
+    expert_used, phase4_used = p["expert_used"], p["phase4_used"]
 
     tuner = ForzaTune(
         weight=weight, weight_dist=weight_dist, hp=hp,
-        stiffness_level=stiffness_level, vehicle_type=vehicle_type,
+        stiffness_level=p["stiffness_level"], vehicle_type=vehicle_type,
     )
     if not expert_used:
         # Apply weight/vehicle/track-aware tire pressure baseline when user hasn't entered Expert.
@@ -121,29 +102,29 @@ def _build_tuner(data):
             weight, vehicle_type, track_type,
         )
     tuner.calculate_aero(
-        min_front, max_front, min_rear, max_rear,
-        desired_front_pct, desired_rear_pct,
+        p["min_front"], p["max_front"], p["min_rear"], p["max_rear"],
+        p["desired_front_pct"], p["desired_rear_pct"],
     )
-    tuner.set_phase2_settings(brake_bias, front_toe)
+    tuner.set_phase2_settings(p["brake_bias"], p["front_toe"])
     tuner.set_phase3_settings(
-        bump_stiffness,
-        rebound_stiffness,
+        p["bump_stiffness"],
+        p["rebound_stiffness"],
         track_type,
-        rake_offset,
-        handling_pref,
-        rear_camber,
-        caster,
+        p["rake_offset"],
+        p["handling_pref"],
+        p["rear_camber"],
+        p["caster"],
         front_tire_psi,
         rear_tire_psi,
-        final_drive,
-        diff_profile=diff_profile,
-        entry_rotation=entry_rotation,
-        exit_oversteer=exit_oversteer_slider,
-        awd_bias=awd_bias,
+        p["final_drive"],
+        diff_profile=p["diff_profile"],
+        entry_rotation=p["entry_rotation"],
+        exit_oversteer=p["exit_oversteer_slider"],
+        awd_bias=p["awd_bias"],
     )
     tuner.adjust_from_feedback(
-        entry_understeer, exit_oversteer, mid_grip_loss,
-        bump_harshness, high_speed_stability,
+        p["entry_understeer"], p["exit_oversteer"], p["mid_grip_loss"],
+        p["bump_harshness"], p["high_speed_stability"],
     )
 
     return tuner, expert_used, phase4_used
@@ -151,8 +132,7 @@ def _build_tuner(data):
 
 @app.route("/api/calculate", methods=["POST"])
 def calculate():
-    data = request.get_json(force=True)
-    tuner, _expert_used, _phase4_used = _build_tuner(data)
+    tuner, _expert_used, _phase4_used = _build_tuner(_json_body())
 
     result = {
         "front_spring": tuner.front_spring,
@@ -203,8 +183,7 @@ def calculate():
 
 @app.route("/api/export", methods=["POST"])
 def export_csv():
-    data = request.get_json(force=True)
-    tuner, expert_used, phase4_used = _build_tuner(data)
+    tuner, expert_used, phase4_used = _build_tuner(_json_body())
 
     buf = io.StringIO()
     writer = csv.writer(buf)
@@ -273,4 +252,7 @@ def export_csv():
 
 
 if __name__ == "__main__":
-    app.run(debug=True, host="0.0.0.0", port=5001)
+    # Run locally with: python run.py (opens your browser). This keeps working too.
+    from run import main
+
+    main()

@@ -1,0 +1,43 @@
+name: build apps
+
+# Builds a standalone Warp Tuner app for Windows, macOS and Linux.
+# Run it from the Actions tab ("Run workflow"), or push a tag like v1.0.0.
+# The apps are attached to the run as downloadable artifacts.
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pyinstaller
+      - run: pyinstaller warp-tuner.spec
+      - name: Check the app starts and serves the page
+        shell: bash
+        run: |
+          APP=dist/WarpTuner
+          [ -f dist/WarpTuner.exe ] && APP=dist/WarpTuner.exe
+          "$APP" --no-browser --port 5123 > app.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:5123/ > /dev/null && echo "App started" && exit 0
+            sleep 1
+          done
+          echo "App did not start:"; cat app.log; exit 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WarpTuner-${{ runner.os }}
+          path: dist/

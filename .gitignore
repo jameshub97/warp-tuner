@@ -4,3 +4,11 @@ __pycache__/
 venv/
 .env
 .DS_Store
+# Tunes exported while testing
+car_tune_*.csv
+# PyInstaller output
+build/
+dist/
+# Test output
+.pytest_cache/
+test-results/

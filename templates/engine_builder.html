@@ -361,7 +361,16 @@ document.getElementById('calc_btn').addEventListener('click', async () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
     });
-    const r = await res.json();
+    const r = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        // Shown as text, never as HTML.
+        const empty = document.getElementById('result_empty');
+        empty.style.display = 'block';
+        empty.setAttribute('role', 'alert');
+        empty.textContent = '⚠️ ' + (r.error || 'Something went wrong. Please check your inputs.');
+        document.getElementById('result_body').style.display = 'none';
+        return;
+    }
 
     document.getElementById('result_empty').style.display = 'none';
     document.getElementById('result_body').style.display = 'block';

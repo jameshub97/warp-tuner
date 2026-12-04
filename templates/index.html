@@ -805,6 +805,19 @@
             }
         }
 
+        // Show an input error in the results area, as text (never as HTML).
+        function showError(message) {
+            const warnDiv = document.getElementById('warnings');
+            warnDiv.textContent = '';
+            const box = document.createElement('div');
+            box.className = 'warning';
+            box.setAttribute('role', 'alert');
+            box.textContent = '⚠️ ' + message;
+            warnDiv.appendChild(box);
+            document.getElementById('tuneData').textContent = '';
+            document.getElementById('output').classList.add('show');
+        }
+
         async function calculate() {
             try {
                 const res = await fetch('/api/calculate', {
@@ -812,7 +825,11 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(getInputs()),
                 });
-                const data = await res.json();
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    showError(data.error || 'Something went wrong. Please check your inputs.');
+                    return;
+                }
 
                 let html = '';
                 html += renderSection('Core');
@@ -889,6 +906,11 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(getInputs()),
                 });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    showError(err.error || 'Export failed. Please check your inputs.');
+                    return;
+                }
                 const blob = await res.blob();
                 const url = window.URL.createObjectURL(blob);
                 const a = document.createElement('a');
