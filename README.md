@@ -2,7 +2,7 @@
 
 A tuning calculator for Forza Horizon. Enter your car's weight, power and weight distribution, say how it handles, and get a full starting tune: springs, anti-roll bars, aero, ride height, damping, differential, alignment and tyre pressures.
 
-It runs entirely on your own computer. Nothing is hosted, there's no account, and nothing you enter leaves your machine.
+You can run it on your own computer or use the hosted version. Neither requires an account. When you run it locally, what you enter stays on your machine.
 
 ![Warp Tuner showing a calculated tune](docs/screenshot.png)
 
@@ -45,6 +45,12 @@ Your browser opens Warp Tuner. Press **Ctrl+C** in the terminal to stop it.
 Options: `python run.py --port 5001` to choose the port, `python run.py --no-browser` to not open a browser. There's also a terminal version: `python -m forza_tune`.
 
 It only listens on `127.0.0.1`, so other devices on your network can't reach it, and Flask's debug mode is never switched on.
+
+### Option 3: hosted on Render
+
+Open [Warp Tuner on Render](https://warp-tuner.onrender.com/). The hosted version sends your inputs to the server for calculation.
+
+The [Render configuration](./render.yaml) installs dependencies with `pip install -r requirements.txt` and starts the web app with `gunicorn app:app`. The local launcher is not used on Render.
 
 ## How it calculates
 
